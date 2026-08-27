@@ -1,0 +1,20 @@
+domain	key	type	value	tier	privilege	restart	why
+com.apple.finder	ShowPathbar	bool	true	ergonomics	user	Finder	see the full path while navigating
+com.apple.finder	ShowStatusBar	bool	true	ergonomics	user	Finder	item count and free space
+com.apple.finder	FXDefaultSearchScope	string	SCcf	ergonomics	user	Finder	search the current folder, not the whole Mac
+NSGlobalDomain	AppleShowAllExtensions	bool	true	ergonomics	user	Finder	hidden extensions conceal file type
+NSGlobalDomain	KeyRepeat	int	2	ergonomics	user	logout	fast repeat for modal editors
+NSGlobalDomain	InitialKeyRepeat	int	15	ergonomics	user	logout	short delay before repeat begins
+NSGlobalDomain	ApplePressAndHoldEnabled	bool	false	ergonomics	user	logout	the accent menu blocks held-key repeat in Vim
+NSGlobalDomain	NSAutomaticQuoteSubstitutionEnabled	bool	false	ergonomics	user	logout	smart quotes corrupt code and shell strings
+NSGlobalDomain	NSAutomaticDashSubstitutionEnabled	bool	false	ergonomics	user	logout	em dashes corrupt CLI flags
+NSGlobalDomain	NSAutomaticSpellingCorrectionEnabled	bool	false	ergonomics	user	logout	autocorrect rewrites identifiers
+com.apple.dock	autohide	bool	true	ergonomics	user	Dock	reclaim vertical space
+com.apple.screencapture	location	string	~/Pictures/Screenshots	ergonomics	user	SystemUIServer	keep the Desktop clean
+com.apple.dock	autohide-delay	float	0	opinionated	user	Dock	instant Dock reveal; some people want the delay
+com.apple.dock	autohide-time-modifier	float	0.15	opinionated	user	Dock	faster reveal animation
+com.apple.screensaver	idleTime	int	300	security	host	none	lock the session after five idle minutes
+/Library/Preferences/com.apple.SoftwareUpdate	AutomaticDownload	bool	true	security	root	none	download updates without waiting for a human
+/Library/Preferences/com.apple.SoftwareUpdate	AutomaticallyInstallMacOSUpdates	bool	true	security	root	none	apply macOS updates automatically
+/Library/Preferences/com.apple.SoftwareUpdate	ConfigDataInstall	bool	true	security	root	none	XProtect and malware definition updates
+/Library/Preferences/com.apple.SoftwareUpdate	CriticalUpdateInstall	bool	true	security	root	none	security patches without prompting

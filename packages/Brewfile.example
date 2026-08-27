@@ -1,0 +1,17 @@
+# A starting point, not the author's machine, and never applied automatically.
+# Presence check:  brew bundle check --file=packages/Brewfile.example --no-upgrade
+# Refresh a real one:
+#   brew bundle dump --file=~/.Brewfile --force --formula --cask --tap --mas
+
+brew "fd"        # find, but usable
+brew "fzf"       # fuzzy finder the shell integrations expect
+brew "gh"        # GitHub from the terminal
+brew "jq"        # JSON on the command line
+brew "mas"       # Mac App Store CLI, needed to record App Store apps
+brew "ripgrep"   # fast search
+brew "shellcheck" # verifies bin/macos-state
+brew "zoxide"    # directory jumping
+
+# Makes Touch ID for sudo work inside tmux; the security tier lists it first
+# in /etc/pam.d/sudo_local when present.
+brew "pam-reattach"

@@ -1,0 +1,196 @@
+#!/bin/bash
+# Audit or converge this Mac against settings/*.tsv.
+#
+# `audit` is strictly read-only. `apply` writes only user-owned settings;
+# anything needing root is emitted to a script for a human to review and run,
+# because an agent cannot authenticate sudo and should not appear to try.
+#
+# Written for bash 3.2, the /bin/bash macOS ships.
+set -uo pipefail
+
+repo=$(cd "$(dirname "$0")/.." && pwd)
+tested=26.6
+admin=$PWD/macos-admin-steps.sh
+
+mode=audit profile='' dry=0 tiers=''
+ok=0 drift=0 unknown=0 manual=0 changed=0 pending=0 failed=0 restarts='' logout=0
+
+usage() {
+  cat <<'EOF'
+usage: macos-state [audit|apply] [--profile NAME] [--tier T]... [--dry-run]
+
+  audit   (default) report every setting as OK / DRIFT / UNKNOWN. Read-only.
+          exit 0 conforms, 1 drift, 2 coverage unavailable (2 wins over 1).
+  apply   converge settings. Defaults to the ergonomics tier only; name any
+          other tier explicitly. Root-owned work is emitted, never attempted.
+
+  --profile NAME   overlay profiles/NAME.tsv (last wins) before comparing
+  --tier T         restrict to tier T; repeatable
+  --dry-run        apply mode: report what would change, write nothing
+EOF
+}
+
+while [ $# -gt 0 ]; do
+  case $1 in
+    audit|apply) mode=$1; shift ;;
+    --profile) profile=$repo/profiles/$2.tsv; shift 2 ;;
+    --tier) tiers="$tiers $2"; shift 2 ;;
+    --dry-run) dry=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    *) printf 'unknown argument: %s\n' "$1" >&2; usage >&2; exit 64 ;;
+  esac
+done
+
+[ -n "$profile" ] && [ ! -f "$profile" ] && { printf 'no such profile: %s\n' "$profile" >&2; exit 64; }
+if [ -z "$tiers" ]; then
+  [ "$mode" = apply ] && tiers=" ergonomics" || tiers=" ergonomics opinionated security verify"
+fi
+case " $tiers " in *" verify "*) [ "$mode" = apply ] && { echo 'the verify tier is never applied; it is report-only' >&2; exit 64; } ;; esac
+
+in_tier() { case " $tiers " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
+
+# profile override for one row identity; prints the value, nonzero if absent
+override() {
+  [ -n "$profile" ] || return 1
+  awk -F'\t' -v f="$1" -v i="$2" \
+    'NR>1 && $1==f && $2==i {print $3; found=1; exit} END{exit !found}' "$profile"
+}
+
+# `defaults read` prints bools as 1/0, so fold the manifest spelling onto that
+norm() {
+  case $1 in
+    bool) case $2 in true|1) printf 1 ;; false|0) printf 0 ;; *) printf '%s' "$2" ;; esac ;;
+    string) printf '%s' "${2/#\~/$HOME}" ;;
+    *) printf '%s' "$2" ;;
+  esac
+}
+
+row() { printf '  %-8s %-11s %-46s %s\n' "$1" "$2" "$3" "$4"; }
+
+note_restart() {
+  case $1 in
+    none) ;;
+    logout) logout=1 ;;
+    *) case " $restarts " in *" $1 "*) ;; *) restarts="$restarts $1" ;; esac ;;
+  esac
+}
+
+emit_admin() {
+  [ -s "$admin" ] || printf '#!/bin/bash\n# Review every line, then: sudo bash %s\nset -euo pipefail\n\n' "$admin" >"$admin"
+  printf '# %s\n%s\n\n' "$1" "$2" >>"$admin"
+}
+
+# a fresh admin script each apply run, so re-running never duplicates entries
+[ "$mode" = apply ] && [ "$dry" -eq 0 ] && rm -f "$admin"
+
+sysver=$(sw_vers -productVersion)
+case $sysver in
+  "$tested"*) ;;
+  *) printf 'note: validated on macOS %s, this Mac runs %s -- keys may differ\n\n' "$tested" "$sysver" ;;
+esac
+
+printf '%s (%s)%s\n\n' "$mode" "$sysver" "${profile:+  profile: $(basename "$profile" .tsv)}"
+
+# ---------------------------------------------------------------- defaults ---
+while IFS=$'\t' read -r domain key type value tier priv restart why; do
+  [ "$domain" = domain ] && continue
+  [ -z "$domain" ] && continue
+  in_tier "$tier" || continue
+  id="$domain $key"
+  if o=$(override defaults "$id"); then value=$o; fi
+  want=$(norm "$type" "$value")
+  if [ "$priv" = host ]; then got=$(defaults -currentHost read "$domain" "$key" 2>/dev/null)
+  else got=$(defaults read "$domain" "$key" 2>/dev/null); fi
+
+  if [ "$got" = "$want" ]; then
+    ok=$((ok + 1))
+    [ "$mode" = audit ] && row OK "$tier" "$id" "$want"
+    continue
+  fi
+
+  if [ "$mode" = audit ]; then
+    drift=$((drift + 1))
+    row DRIFT "$tier" "$id" "want $want, got ${got:-<unset>}"
+    continue
+  fi
+
+  w="defaults write"; [ "$priv" = host ] && w="defaults -currentHost write"
+  cmd="$w $domain $key -$type '$value'"
+  [ "$domain $key" = "com.apple.screencapture location" ] && cmd="mkdir -p '$want'; $cmd"
+  if [ "$priv" = root ]; then
+    row ADMIN "$tier" "$id" "want $want, got ${got:-<unset>}"
+    pending=$((pending + 1))
+    [ "$dry" -eq 0 ] && emit_admin "$why" "$w $domain $key -$type '$value'"
+  else
+    row SET "$tier" "$id" "${got:-<unset>} -> $want"
+    if [ "$dry" -eq 0 ]; then eval "$cmd" >/dev/null 2>&1 || { echo "    write failed" >&2; failed=$((failed + 1)); continue; }; fi
+    changed=$((changed + 1)); note_restart "$restart"
+  fi
+done <"$repo/settings/defaults.tsv"
+
+# ---------------------------------------------------------------- commands ---
+while IFS=$'\t' read -r id tier priv check expected apply restart why; do
+  [ "$id" = id ] && continue
+  [ -z "$id" ] && continue
+  in_tier "$tier" || continue
+  if o=$(override commands "$id"); then expected=$o; fi
+
+  bin=${check%% *}
+  case $bin in
+    /*) [ -x "$bin" ] || { unknown=$((unknown + 1)); row UNKNOWN "$tier" "$id" "missing: $bin"; continue; } ;;
+    *) command -v "$bin" >/dev/null 2>&1 || { unknown=$((unknown + 1)); row UNKNOWN "$tier" "$id" "missing: $bin"; continue; } ;;
+  esac
+
+  got=$(eval "$check" 2>/dev/null)
+  case $got in
+    *"$expected"*)
+      ok=$((ok + 1)); [ "$mode" = audit ] && row OK "$tier" "$id" "$expected"; continue ;;
+  esac
+
+  short=$(printf '%s' "$got" | tr '\n' ' ' | cut -c1-40)
+  if [ "$mode" = audit ]; then
+    drift=$((drift + 1))
+    row DRIFT "$tier" "$id" "want '$expected', got '${short:-<none>}'"
+    continue
+  fi
+  if [ "$apply" = "-" ]; then
+    manual=$((manual + 1))
+    row MANUAL "$tier" "$id" "$why"
+  elif [ "$priv" = root ]; then
+    row ADMIN "$tier" "$id" "want '$expected', got '${short:-<none>}'"
+    pending=$((pending + 1))
+    [ "$dry" -eq 0 ] && emit_admin "$why" "$apply"
+  else
+    row SET "$tier" "$id" "-> $expected"
+    if [ "$dry" -eq 0 ]; then eval "$apply" >/dev/null 2>&1 || { echo "    apply failed" >&2; failed=$((failed + 1)); continue; }; fi
+    changed=$((changed + 1)); note_restart "$restart"
+  fi
+done <"$repo/settings/commands.tsv"
+
+# ----------------------------------------------------------------- wrap up ---
+if [ "$mode" = audit ]; then
+  printf '\n  %d ok, %d drift, %d unknown\n' "$ok" "$drift" "$unknown"
+else
+  printf '\n  %d already ok, %d changed, %d need root, %d manual, %d failed, %d unknown\n' \
+    "$ok" "$changed" "$pending" "$manual" "$failed" "$unknown"
+fi
+
+if [ "$mode" = apply ]; then
+  [ "$dry" -eq 1 ] && printf '\n  dry run: nothing was written\n'
+  if [ "$dry" -eq 0 ] && [ -n "$restarts" ]; then
+    for a in $restarts; do killall "$a" >/dev/null 2>&1 || true; done
+    printf '  restarted:%s\n' "$restarts"
+  fi
+  [ "$logout" -eq 1 ] && printf '  log out and back in for keyboard and text settings to take effect\n'
+  [ -s "$admin" ] && printf '\n  root-owned changes were NOT applied. Review then run:\n    sudo bash %s\n' "$admin"
+  printf '\n  re-run `%s audit` to confirm convergence\n' "$(basename "$0")"
+fi
+
+# exit reflects what remains unconverged, never what was successfully fixed
+[ "$unknown" -gt 0 ] && exit 2
+if [ "$mode" = audit ]; then
+  [ "$drift" -gt 0 ] && exit 1
+else
+  [ $((pending + manual + failed)) -gt 0 ] && exit 1
+fi
+exit 0

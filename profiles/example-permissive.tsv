@@ -1,0 +1,4 @@
+file	identity	value	why
+defaults	com.apple.screensaver idleTime	0	automatic locking is declined; the session is locked by hand with Control+Command+Q
+commands	filevault	FileVault is Off.	the weaker protection against physical possession is accepted and enabling it is permanently declined
+commands	displaysleep	0	the display is never blanked on idle
