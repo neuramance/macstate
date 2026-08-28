@@ -31,17 +31,68 @@ registered for Claude Code and Codex under `.claude/` and `.agents/`.
 ## Why a manifest
 
 Every setting is declared once in `settings/`. `bin/macstate` derives the check
-*and* the write from that one row, so a value cannot be right in the docs and
-wrong in the code. This file explains why; the manifest holds the values.
+*and* the write from that one row, and the table above is generated from it, so a
+value cannot be right in one place and wrong in another.
 
-## Tiers
+## What it changes
 
-| Tier | Applied | What |
+Everything it touches, and nothing else. Generated from `settings/` by
+`bin/sync-readme` — do not edit by hand.
+
+<!-- BEGIN SETTINGS -->
+
+### `ergonomics` — applied by default
+
+| Setting | Desired | Why |
 | --- | --- | --- |
-| `ergonomics` | by default | Finder, keyboard, Dock, screenshots. No security effect, reversible, no password. |
-| `security` | only when named | Firewall, automatic updates, Touch ID for `sudo`, encryption, screen lock. |
-| `opinionated` | only when named | Preferences that can break an environment: forced resolvers, Dock timing. |
-| `verify` | never | Reported only. SIP and Gatekeeper need Recovery; Find My and sharing live in System Settings. |
+| `com.apple.finder ShowPathbar` | `true` | see the full path while navigating |
+| `com.apple.finder ShowStatusBar` | `true` | item count and free space |
+| `com.apple.finder FXDefaultSearchScope` | `SCcf` | search the current folder, not the whole Mac |
+| `NSGlobalDomain AppleShowAllExtensions` | `true` | hidden extensions conceal file type |
+| `NSGlobalDomain KeyRepeat` | `2` | fast repeat for modal editors |
+| `NSGlobalDomain InitialKeyRepeat` | `15` | short delay before repeat begins |
+| `NSGlobalDomain ApplePressAndHoldEnabled` | `false` | the accent menu blocks held-key repeat in Vim |
+| `NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled` | `false` | smart quotes corrupt code and shell strings |
+| `NSGlobalDomain NSAutomaticDashSubstitutionEnabled` | `false` | em dashes corrupt CLI flags |
+| `NSGlobalDomain NSAutomaticSpellingCorrectionEnabled` | `false` | autocorrect rewrites identifiers |
+| `com.apple.dock autohide` | `true` | reclaim vertical space |
+| `com.apple.screencapture location` | `~/Pictures/Screenshots` | keep the Desktop clean |
+
+### `security` — applied only when you name the tier
+
+| Setting | Desired | Why |
+| --- | --- | --- |
+| `com.apple.screensaver idleTime` (per-host) | `300` | lock the session after five idle minutes |
+| `com.apple.SoftwareUpdate AutomaticDownload` (root) | `true` | download updates without waiting for a human |
+| `com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates` (root) | `true` | apply macOS updates automatically |
+| `com.apple.SoftwareUpdate ConfigDataInstall` (root) | `true` | XProtect and malware definition updates |
+| `com.apple.SoftwareUpdate CriticalUpdateInstall` (root) | `true` | security patches without prompting |
+| `filevault` | `FileVault is On.` | full-disk encryption; enable in System Settings so the recovery key is shown once |
+| `firewall` (root) | `State = 1` | inbound application firewall |
+| `firewall-stealth` (root) | `stealth mode is on` | do not answer unsolicited network probes |
+| `updates-schedule` (root) | `turned on` | automatic update checks |
+| `touchid-sudo` (root) | `1` | Touch ID for sudo; rewrites sudo_local, which survives macOS updates |
+
+### `opinionated` — applied only when you name the tier; can break an environment
+
+| Setting | Desired | Why |
+| --- | --- | --- |
+| `com.apple.dock autohide-delay` | `0` | instant Dock reveal; some people want the delay |
+| `com.apple.dock autohide-time-modifier` | `0.15` | faster reveal animation |
+| `displaysleep` (root) | `10` | blank the display after ten idle minutes |
+| `dns` (root) | `1.1.1.1` | Cloudflare resolvers; breaks corporate split-horizon DNS and VPN resolvers |
+
+### `verify` — never changed, only reported
+
+| Setting | Desired | Why |
+| --- | --- | --- |
+| `sip` | `enabled` | System Integrity Protection; changing it requires Recovery mode and is never scripted |
+| `gatekeeper` | `assessments enabled` | Gatekeeper assessment of downloaded applications |
+| `findmy` | `1` | Find My Mac; enable under your Apple Account in System Settings |
+| `sharing` | `0` | file and screen sharing; disable individual services in System Settings |
+| `spotlight` | `Indexing enabled` | Spotlight indexing |
+
+<!-- END SETTINGS -->
 
 ## It will not weaken your Mac
 

@@ -2,12 +2,12 @@ id	tier	privilege	check	expected	apply	restart	why
 sip	verify	none	csrutil status	enabled	-	none	System Integrity Protection; changing it requires Recovery mode and is never scripted
 gatekeeper	verify	none	spctl --status	assessments enabled	-	none	Gatekeeper assessment of downloaded applications
 findmy	verify	none	defaults read /Library/Preferences/com.apple.FindMyMac FMMEnabled	1	-	none	Find My Mac; enable under your Apple Account in System Settings
-filevault	security	none	fdesetup status	FileVault is On.	-	none	full-disk encryption; enable in System Settings so macOS displays the recovery key once and you can save it, because a script that captures that output can lose it permanently
+filevault	security	none	fdesetup status	FileVault is On.	-	none	full-disk encryption; enable in System Settings so the recovery key is shown once
 firewall	security	root	/usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate	State = 1	/usr/libexec/ApplicationFirewall/socketfilterfw --setglobalstate on	none	inbound application firewall
 firewall-stealth	security	root	/usr/libexec/ApplicationFirewall/socketfilterfw --getstealthmode	stealth mode is on	/usr/libexec/ApplicationFirewall/socketfilterfw --setstealthmode on	none	do not answer unsolicited network probes
 sharing	verify	none	sharing -l | grep -c '^name:'	0	-	none	file and screen sharing; disable individual services in System Settings
 updates-schedule	security	root	softwareupdate --schedule	turned on	softwareupdate --schedule on	none	automatic update checks
-touchid-sudo	security	root	grep -c '^auth.*pam_tid.so' /etc/pam.d/sudo_local 2>/dev/null	1	p="$(brew --prefix 2>/dev/null)/lib/pam/pam_reattach.so"; { [ -f "$p" ] && printf 'auth       optional       %s\n' "$p"; printf 'auth       sufficient     pam_tid.so\n'; } >/etc/pam.d/sudo_local	none	Touch ID for sudo; sudo_local survives macOS updates. This rewrites that file, and lists pam_reattach first when installed so it also works inside tmux
+touchid-sudo	security	root	grep -c '^auth.*pam_tid.so' /etc/pam.d/sudo_local 2>/dev/null	1	p="$(brew --prefix 2>/dev/null)/lib/pam/pam_reattach.so"; { [ -f "$p" ] && printf 'auth       optional       %s\n' "$p"; printf 'auth       sufficient     pam_tid.so\n'; } >/etc/pam.d/sudo_local	none	Touch ID for sudo; rewrites sudo_local, which survives macOS updates
 spotlight	verify	none	mdutil -s /	Indexing enabled	-	none	Spotlight indexing
 displaysleep	opinionated	root	pmset -g custom | awk '/displaysleep/{print $2; exit}'	10	pmset -a displaysleep 10	none	blank the display after ten idle minutes
-dns	opinionated	root	networksetup -getdnsservers Wi-Fi	1.1.1.1	networksetup -setdnsservers Wi-Fi 1.1.1.1 1.0.0.1	none	Cloudflare resolvers instead of whatever DHCP hands out; this breaks corporate split-horizon DNS and VPN-managed resolvers
+dns	opinionated	root	networksetup -getdnsservers Wi-Fi	1.1.1.1	networksetup -setdnsservers Wi-Fi 1.1.1.1 1.0.0.1	none	Cloudflare resolvers; breaks corporate split-horizon DNS and VPN resolvers

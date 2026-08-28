@@ -31,6 +31,9 @@ sequence; do not improvise a shorter one.
   real drift or a manifest bug; determine which and say so.
 - Do not add a row because it is a popular "macOS tweak". Every row needs a
   named reason in its `why` column.
+- Do not hand-edit the generated block in `README.md`. Change `settings/`, then
+  run `bin/sync-readme`. Verify with `bin/sync-readme && git diff --exit-code
+  README.md`.
 
 ## Reporting
 

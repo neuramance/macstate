@@ -1,0 +1,44 @@
+#!/bin/bash
+# Regenerate the "What it changes" section of README.md from settings/*.tsv.
+# The manifest is the only source of setting values; this keeps the README from
+# drifting off it. Run after editing settings/, then commit both files.
+#
+# Drift check:  bin/sync-readme && git diff --exit-code README.md
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+gen() {
+  for tier in ergonomics security opinionated verify; do
+    case $tier in
+      ergonomics)  when='applied by default' ;;
+      security)    when='applied only when you name the tier' ;;
+      opinionated) when='applied only when you name the tier; can break an environment' ;;
+      verify)      when='never changed, only reported' ;;
+    esac
+    body=$(
+      awk -F'\t' -v t="$tier" 'NR>1 && $5==t {
+        n=$1" "$2; sub(/^\/Library\/Preferences\//,"",n); m=""
+        if ($6=="root") m=" (root)"; else if ($6=="host") m=" (per-host)"
+        printf "| `%s`%s | `%s` | %s |\n", n, m, $4, $8
+      }' settings/defaults.tsv
+      awk -F'\t' -v t="$tier" 'NR>1 && $2==t {
+        m=""; if ($3=="root") m=" (root)"
+        printf "| `%s`%s | `%s` | %s |\n", $1, m, $5, $8
+      }' settings/commands.tsv
+    )
+    [ -z "$body" ] && continue
+    printf '### `%s` — %s\n\n| Setting | Desired | Why |\n| --- | --- | --- |\n%s\n\n' \
+      "$tier" "$when" "$body"
+  done
+}
+
+tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT
+gen >"$tmp"
+awk -v f="$tmp" '
+  /^<!-- BEGIN SETTINGS -->$/ { print; print ""; while ((getline l < f) > 0) print l; skip=1; next }
+  /^<!-- END SETTINGS -->$/   { skip=0 }
+  !skip { print }
+' README.md >README.new
+mv README.new README.md
+printf 'README.md synced from settings/ (%d rows)\n' \
+  "$(( $(wc -l <settings/defaults.tsv) + $(wc -l <settings/commands.tsv) - 2 ))"
