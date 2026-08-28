@@ -17,7 +17,7 @@ ok=0 drift=0 unknown=0 manual=0 changed=0 pending=0 failed=0 restarts='' logout=
 
 usage() {
   cat <<'EOF'
-usage: macos-state [audit|apply] [--profile NAME] [--tier T]... [--dry-run]
+usage: macstate [audit|apply] [--profile NAME] [--tier T]... [--dry-run]
 
   audit   (default) report every setting as OK / DRIFT / UNKNOWN. Read-only.
           exit 0 conforms, 1 drift, 2 coverage unavailable (2 wins over 1).

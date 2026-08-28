@@ -5,7 +5,7 @@ sequence; do not improvise a shorter one.
 
 ## Sequence
 
-1. Run `bin/macos-state audit` and read the whole output. Record
+1. Run `bin/macstate audit` and read the whole output. Record
    `sw_vers -productVersion` and `uname -m`. If audit warned about the macOS
    version, say so before proposing anything.
 2. Report drift grouped by tier. For each drifting row, name the tier, say
@@ -19,7 +19,7 @@ sequence; do not improvise a shorter one.
    split-horizon DNS and VPN-managed resolvers — say that before proposing it.
 5. Never run the emitted `macos-admin-steps.sh` yourself, and never attempt
    `sudo`. Give the person the path and let them read it before running it.
-6. Re-run `bin/macos-state audit` and report what did and did not converge.
+6. Re-run `bin/macstate audit` and report what did and did not converge.
    For `apply`, exit 0 means everything reachable converged, 1 means work
    remains, 2 means a check could not run.
 

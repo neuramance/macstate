@@ -1,11 +1,11 @@
 ---
-name: macos-state
+name: macstate
 description: Audit or converge a Mac against this repository's declared desired state. Use for macOS configuration, hardening, configuration-drift checks, or setting up a fresh install. Never apply the security or opinionated tiers without explicit consent.
 ---
 
 # macOS state
 
-Run `bin/macos-state audit` first.
+Run `bin/macstate audit` first.
 
 Read `AGENTS.md` in the repository root before acting. It carries the required
 sequence, the consent rules for each tier, the reporting taxonomy, and the
