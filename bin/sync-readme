@@ -8,12 +8,13 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 gen() {
-  for tier in ergonomics security opinionated verify; do
+  for tier in ergonomics security opinionated verify packages; do
     case $tier in
       ergonomics)  when='applied by default' ;;
       security)    when='applied only when you name the tier' ;;
       opinionated) when='applied only when you name the tier; can break an environment' ;;
       verify)      when='never changed, only reported' ;;
+      packages)    when='never changed, only reported; runs only when you name the tier' ;;
     esac
     body=$(
       awk -F'\t' -v t="$tier" 'NR>1 && $5==t {
@@ -27,7 +28,7 @@ gen() {
       }' settings/commands.tsv
     )
     [ -z "$body" ] && continue
-    printf '### `%s` — %s\n\n| Setting | Desired | Why |\n| --- | --- | --- |\n%s\n\n' \
+    printf "### \`%s\` — %s\n\n| Setting | Desired | Why |\n| --- | --- | --- |\n%s\n\n" \
       "$tier" "$when" "$body"
   done
 }

@@ -1,9 +1,18 @@
 ```
-╭─────────────────────────────────╮
-│ ● ● ●                           │
-│  macstate                       │
-│  31 ok · 0 drift · 0 unknown    │
-╰─────────────────────────────────╯
+╭──────────────────────────────────────────────────╮
+│ ● ● ●  macstate · audit                          │
+├──────────────────────────────────────────────────┤
+│                                                  │
+│  $ macstate audit                                │
+│                                                  │
+│  ✓ ergonomics   12 ok · fast repeat, raw quotes  │
+│  ✓ security     10 ok · filevault, firewall on   │
+│  ✓ opinionated   4 ok · snappy dock, 1.1.1.1 dns │
+│  ✓ verify        5 ok · sip active, gatekeeper   │
+│                                                  │
+│  31 ok · 0 drift · 0 unknown · pristine state    │
+│                                                  │
+╰──────────────────────────────────────────────────╯
 ```
 
 **Declare your Mac's settings once. Audit any Mac against them, or converge one.**
@@ -92,6 +101,17 @@ Everything it touches, and nothing else. Generated from `settings/` by
 | `sharing` | `0` | file and screen sharing; disable individual services in System Settings |
 | `spotlight` | `Indexing enabled` | Spotlight indexing |
 
+### `packages` — never changed, only reported; runs only when you name the tier
+
+| Setting | Desired | Why |
+| --- | --- | --- |
+| `brew-health` | `ready to brew` | Homebrew's own health check; it reports broken linkage, unreadable kegs and untrusted taps |
+| `brew-deps-missing` | `0` | a formula whose dependencies were removed under it; its dependency graph stays broken until it is reinstalled |
+| `brew-orphans` | `0` | formulae installed only as dependencies and never wanted on their own, left behind when whatever needed them went |
+| `brew-reclaimable` | `0` | superseded kegs and cached downloads; both are re-downloadable, so removing them costs bandwidth and nothing else |
+| `brew-taps-unused` | `0` | a third-party tap with nothing installed from it; it is still fetched on every update and can gate brew on tap trust |
+| `brew-unused` | `0` | leaves installed 90+ days ago whose binaries have not been read since; a package that is loaded rather than executed reads as unused, and a bulk filesystem sweep can reset atime and hide real disuse |
+
 <!-- END SETTINGS -->
 
 ## It will not weaken your Mac
@@ -127,5 +147,14 @@ it fails the moment anything has an update pending.
 
 macOS system state only. Shell config, editors, and personal tooling belong in a
 dotfiles repo. Time Machine destinations, MDM, and anything needing Recovery are
-out of scope. Preference keys move between releases and Intel Macs use a
-different Homebrew prefix, so `audit` warns when the version differs.
+out of scope. The one exception is the `packages` tier, which reports Homebrew
+hygiene — orphans, unused taps, reclaimable space, and leaves whose binaries have
+not been read in 90 days — because that state is measurable and nothing else
+measures it. It runs only when you name it, and it removes nothing:
+
+```sh
+bin/macstate audit --tier packages
+```
+
+Preference keys move between releases and Intel Macs use a different Homebrew
+prefix, so `audit` warns when the version differs.

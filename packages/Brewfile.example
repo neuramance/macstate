@@ -9,7 +9,7 @@ brew "gh"        # GitHub from the terminal
 brew "jq"        # JSON on the command line
 brew "mas"       # Mac App Store CLI, needed to record App Store apps
 brew "ripgrep"   # fast search
-brew "shellcheck" # verifies bin/macos-state
+brew "shellcheck"
 brew "zoxide"    # directory jumping
 
 # Makes Touch ID for sudo work inside tmux; the security tier lists it first
