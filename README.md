@@ -72,6 +72,7 @@ Everything it touches, and nothing else. Generated from `settings/` by
 | Setting | Desired | Why |
 | --- | --- | --- |
 | `com.apple.screensaver idleTime` (per-host) | `300` | lock the session after five idle minutes |
+| `com.apple.sharingd DiscoverableMode` | `Contacts Only` | restrict AirDrop so strangers on untrusted networks cannot discover this Mac |
 | `com.apple.SoftwareUpdate AutomaticDownload` (root) | `true` | download updates without waiting for a human |
 | `com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates` (root) | `true` | apply macOS updates automatically |
 | `com.apple.SoftwareUpdate ConfigDataInstall` (root) | `true` | XProtect and malware definition updates |
@@ -79,6 +80,7 @@ Everything it touches, and nothing else. Generated from `settings/` by
 | `filevault` | `FileVault is On.` | full-disk encryption; enable in System Settings so the recovery key is shown once |
 | `firewall` (root) | `State = 1` | inbound application firewall |
 | `firewall-stealth` (root) | `stealth mode is on` | do not answer unsolicited network probes |
+| `sshd-keys-only` (root) | `kbdinteractiveauthentication=no,passwordauthentication=no` | disable SSH password and keyboard-interactive logins so only keys authenticate |
 | `updates-schedule` (root) | `turned on` | automatic update checks |
 | `touchid-sudo` (root) | `1` | Touch ID for sudo; rewrites sudo_local, which survives macOS updates |
 
@@ -89,6 +91,7 @@ Everything it touches, and nothing else. Generated from `settings/` by
 | `com.apple.dock autohide-delay` | `0` | instant Dock reveal; some people want the delay |
 | `com.apple.dock autohide-time-modifier` | `0.15` | faster reveal animation |
 | `displaysleep` (root) | `10` | blank the display after ten idle minutes |
+| `battery-powernap` (root) | `0` | disable Power Nap on battery to avoid dark-wake battery drain |
 | `dns` (root) | `1.1.1.1` | Cloudflare resolvers; breaks corporate split-horizon DNS and VPN resolvers |
 
 ### `verify` — never changed, only reported

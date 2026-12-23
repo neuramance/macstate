@@ -9,7 +9,7 @@
 set -uo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-tested=26.6
+tested=27.3
 admin=$repo/macos-admin-steps.sh
 
 mode=audit profile='' dry=0 tiers=''

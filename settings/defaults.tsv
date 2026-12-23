@@ -14,6 +14,7 @@ com.apple.screencapture	location	string	~/Pictures/Screenshots	ergonomics	user	S
 com.apple.dock	autohide-delay	float	0	opinionated	user	Dock	instant Dock reveal; some people want the delay
 com.apple.dock	autohide-time-modifier	float	0.15	opinionated	user	Dock	faster reveal animation
 com.apple.screensaver	idleTime	int	300	security	host	none	lock the session after five idle minutes
+com.apple.sharingd	DiscoverableMode	string	Contacts Only	security	user	sharingd	restrict AirDrop so strangers on untrusted networks cannot discover this Mac
 /Library/Preferences/com.apple.SoftwareUpdate	AutomaticDownload	bool	true	security	root	none	download updates without waiting for a human
 /Library/Preferences/com.apple.SoftwareUpdate	AutomaticallyInstallMacOSUpdates	bool	true	security	root	none	apply macOS updates automatically
 /Library/Preferences/com.apple.SoftwareUpdate	ConfigDataInstall	bool	true	security	root	none	XProtect and malware definition updates
