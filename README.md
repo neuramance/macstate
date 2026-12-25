@@ -80,7 +80,7 @@ Everything it touches, and nothing else. Generated from `settings/` by
 | `filevault` | `FileVault is On.` | full-disk encryption; enable in System Settings so the recovery key is shown once |
 | `firewall` (root) | `State = 1` | inbound application firewall |
 | `firewall-stealth` (root) | `stealth mode is on` | do not answer unsolicited network probes |
-| `sshd-keys-only` (root) | `kbdinteractiveauthentication=no,passwordauthentication=no` | disable SSH password and keyboard-interactive logins so only keys authenticate |
+| `sshd-keys-only` (root) | `kbdinteractiveauthentication=no,passwordauthentication=no,permitrootlogin=no` | disable SSH password, keyboard-interactive, and root logins so only non-root keys authenticate; keep host-specific AllowUsers in a separate drop-in (e.g. 95-allow-*.conf) |
 | `updates-schedule` (root) | `turned on` | automatic update checks |
 | `touchid-sudo` (root) | `1` | Touch ID for sudo; rewrites sudo_local, which survives macOS updates |
 
